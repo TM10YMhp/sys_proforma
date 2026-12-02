@@ -1,0 +1,101 @@
+@startuml 01-clases-generador
+title Generador de Proformas
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+hide circle
+left to right direction
+
+package "GeneradorProforma.Core.Entity" {
+  class ClienteInfo <<record>> {
+    +Empresa: string
+    +NombreCliente: string
+    +CondicionPago: string
+  }
+  class CondicionesInfo <<record>> {
+    +TiempoFabricacion: string
+    +ValidezOferta: string
+  }
+  class Producto <<record>> {
+    +Descripcion: string
+    +Cantidad: int
+    +Medida: string
+    +PrecioUnitario: double
+  }
+  class Proforma <<record>> {
+    +Id: string
+    +Cliente: ClienteInfo
+    +Productos: List<Producto>
+    +Condiciones: CondicionesInfo
+    +FechaEmision: DateTimeOffset
+    +FechaVencimiento: DateTimeOffset
+  }
+}
+
+package "GeneradorProforma.Core.Service" {
+  interface IProformaService {
+    +RutaPlantilla: string
+    +RutaSalida: string
+    +GenerateExcel(Proforma): ErrorOr<string>
+    +GeneratePDF(Proforma): ErrorOr<string>
+    +GenerateImg(Proforma): ErrorOr<string>
+    +GetExcelById(string): ErrorOr<string>
+    +GetImgById(string): ErrorOr<string>
+    +GetPDFById(string): ErrorOr<string>
+  }
+  class ProformaService {
+    +RutaPlantilla: string
+    +RutaSalida: string
+    +GenerateExcel(Proforma): ErrorOr<string>
+    +GeneratePDF(Proforma): ErrorOr<string>
+    +GenerateImg(Proforma): ErrorOr<string>
+    +GetExcelById(string): ErrorOr<string>
+    +GetImgById(string): ErrorOr<string>
+    +GetPDFById(string): ErrorOr<string>
+  }
+}
+
+package "GeneradorProforma.WebAPI" {
+  class ProformaController {
+    +GenerarExcel(Proforma): IActionResult
+    +GenerarPDF(Proforma): IActionResult
+    +GenerarImg(Proforma): IActionResult
+    +GenerarExcelPorId(string): IActionResult
+    +GenerarPDFPorId(string): IActionResult
+    +GenerarImgPorId(string): IActionResult
+  }
+  class "Program (WebAPI)" as WebApiProgram <<WebAPI>>
+}
+
+package "GeneradorProforma.Console" {
+  class "Program (Console)" as ConsoleProgram <<Console>> {
+    +Main(string[]): void
+  }
+}
+
+package "Dependencias externas" {
+  class EPPlus <<librería>>
+  class FreeSpireXLS <<librería>>
+  class PDFtoImage <<librería>>
+  class MagicScaler <<librería>>
+  class ErrorOr <<librería>>
+}
+
+Proforma *-- ClienteInfo
+Proforma *-- CondicionesInfo
+Proforma *-- "1..*" Producto
+ProformaController --> IProformaService : inyecta
+ProformaService ..|> IProformaService
+ProformaService ..> Proforma : procesa
+
+WebApiProgram ..> IProformaService : registra
+WebApiProgram ..> ProformaService : instancia
+ConsoleProgram ..> ProformaService : usa
+
+ProformaService ..> EPPlus : Excel
+ProformaService ..> FreeSpireXLS : PDF
+ProformaService ..> PDFtoImage : renderiza
+ProformaService ..> MagicScaler : WebP
+ProformaService ..> ErrorOr : resultado
+
+@enduml
