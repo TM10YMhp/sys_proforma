@@ -15,19 +15,45 @@
   import { Link, router, useForm } from '@inertiajs/svelte';
   import ProformaController from '@/actions/App/Http/Controllers/ProformaController';
   import AppHead from '@/components/AppHead.svelte';
+  import SortSelect from '@/components/SortSelect.svelte';
   import { cleanPageUrl, cn } from '@/lib/utils';
   import { table } from '@/lib/variants';
   import type { LaravelPaginator } from '@/types/paginate';
   import type { Proforma } from '@/types/proforma';
+  import type { Sort, SortOption } from '@/types/ui';
 
   type Props = {
     proformas: LaravelPaginator<Proforma>;
+    sort: Sort;
   };
-  let { proformas }: Props = $props();
+  let { proformas, sort }: Props = $props();
 
   let selectedIndex = $state(0);
 
   const form = useForm();
+
+  const sortOptions: SortOption[] = [
+    { value: 'codigo:desc', label: 'Código ↓' },
+    { value: 'codigo:asc', label: 'Código ↑' },
+    { value: 'fecha_emision:desc', label: 'Emisión reciente' },
+    { value: 'fecha_emision:asc', label: 'Emisión antigua' },
+    { value: 'total:desc', label: 'Total mayor → menor' },
+    { value: 'total:asc', label: 'Total menor → mayor' },
+  ];
+
+  const handleSortChange = (value: string) => {
+    const [field, direction] = value.split(':');
+
+    if (!field || !direction) {
+      return;
+    }
+
+    router.get(
+      ProformaController.index.url(),
+      { sort: field, direction },
+      { preserveState: true, preserveScroll: true },
+    );
+  };
 
   const handleDelete = (id: number) => {
     if (confirm('Estas seguro que deseas eliminar esta proforma?')) {
@@ -77,7 +103,7 @@
     <Link href={ProformaController.create.url()} class="btn btn-primary w-fit">
       Nuevo Proforma
     </Link>
-    <div class="flex flex-row justify-between">
+    <div class="flex flex-row items-center justify-between gap-4">
       <span class="text-gray-400"
         >Mostrando <span class="font-semibold text-white"
           >{proformas.from}-{proformas.to}</span
@@ -85,30 +111,37 @@
         de
         <span class="text-white">{proformas.total}</span></span
       >
-      <div class="join">
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={proformas.prev_page_url!}
-          class="join-item btn btn-soft">«</Link
-        >
-        {#each proformas.links as item (item.label)}
-          {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
-            <Link
-              prefetch="click"
-              cacheFor="3m"
-              href={cleanPageUrl(item.url)!}
-              class={cn('join-item btn btn-soft', item.active && 'btn-active')}
-              >{item.label}</Link
-            >
-          {/if}
-        {/each}
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={proformas.next_page_url!}
-          class="join-item btn btn-soft">»</Link
-        >
+      <div class="flex flex-row items-center gap-2">
+        <SortSelect
+          value={`${sort.field}:${sort.direction}`}
+          options={sortOptions}
+          onchange={handleSortChange}
+        />
+        <div class="join">
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={proformas.prev_page_url!}
+            class="join-item btn btn-soft">«</Link
+          >
+          {#each proformas.links as item (item.label)}
+            {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
+              <Link
+                prefetch="click"
+                cacheFor="3m"
+                href={cleanPageUrl(item.url)!}
+                class={cn('join-item btn btn-soft', item.active && 'btn-active')}
+                >{item.label}</Link
+              >
+            {/if}
+          {/each}
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={proformas.next_page_url!}
+            class="join-item btn btn-soft">»</Link
+          >
+        </div>
       </div>
     </div>
   </div>

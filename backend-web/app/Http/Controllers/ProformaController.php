@@ -6,6 +6,7 @@ use App\Exports\ProformaData;
 use App\Models\Product;
 use App\Models\Proforma;
 use App\Http\Requests\StoreProformaRequest;
+use App\Modules\Shared\Domain\SortCriteria;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -33,12 +34,26 @@ class ProformaController extends Controller
    * Display a listing of the resource.
    * @return \Inertia\Response
    */
-  public function index()
+  public function index(Request $request)
   {
+    $sort = SortCriteria::fromQuery(
+      sort: $request->query('sort'),
+      direction: $request->query('direction'),
+      defaultField: 'codigo',
+      defaultDirection: 'desc',
+      allowedFields: ['codigo', 'fecha_emision', 'fecha_vencimiento', 'subtotal', 'igv_tasa', 'igv_monto', 'total', 'created_at', 'updated_at']
+    );
+
     $proformas = Proforma::with(['products', 'cliente'])
-      ->orderByDesc('codigo')->paginate(10);
+      ->orderBy($sort->field, $sort->direction)
+      ->paginate(10);
+
     return Inertia::render("proformas/index", [
-      'proformas' => $proformas
+      'proformas' => $proformas,
+      'sort' => [
+        'field' => $sort->field,
+        'direction' => $sort->direction
+      ]
     ]);
   }
 
