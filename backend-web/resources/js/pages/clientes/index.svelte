@@ -12,20 +12,45 @@
 </script>
 
 <script lang="ts">
-  import { Link, useForm } from '@inertiajs/svelte';
+  import { Link, router, useForm } from '@inertiajs/svelte';
   import ClienteController from '@/actions/App/Http/Controllers/ClienteController';
   import AppHead from '@/components/AppHead.svelte';
+  import SortSelect from '@/components/SortSelect.svelte';
   import { cleanPageUrl, cn } from '@/lib/utils';
   import { table } from '@/lib/variants';
   import type { Cliente } from '@/types/cliente';
   import type { LaravelPaginator } from '@/types/paginate';
+  import type { Sort, SortOption } from '@/types/ui';
 
   type Props = {
     clientes: LaravelPaginator<Cliente>;
+    sort: Sort;
   };
-  let { clientes }: Props = $props();
+  let { clientes, sort }: Props = $props();
 
   const form = useForm();
+
+  const sortOptions: SortOption[] = [
+    { value: 'updated_at:desc', label: 'Actualizados recientemente' },
+    { value: 'nombres:asc', label: 'Nombre A-Z' },
+    { value: 'nombres:desc', label: 'Nombre Z-A' },
+    { value: 'created_at:desc', label: 'Más recientes' },
+    { value: 'created_at:asc', label: 'Más antiguos' },
+  ];
+
+  const handleSortChange = (value: string) => {
+    const [field, direction] = value.split(':');
+
+    if (!field || !direction) {
+      return;
+    }
+
+    router.get(
+      ClienteController.index.url(),
+      { sort: field, direction },
+      { preserveState: true, preserveScroll: true },
+    );
+  };
 
   const handleDelete = (cliente: Cliente) => {
     if (
@@ -53,7 +78,7 @@
     <Link href={ClienteController.create.url()} class="btn btn-primary w-fit">
       Nuevo Cliente
     </Link>
-    <div class="flex flex-row justify-between">
+    <div class="flex flex-row items-center justify-between gap-4">
       <span class="text-gray-400"
         >Mostrando <span class="font-semibold text-white"
           >{clientes.from}-{clientes.to}</span
@@ -61,30 +86,37 @@
         de
         <span class="text-white">{clientes.total}</span></span
       >
-      <div class="join">
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={clientes.prev_page_url!}
-          class="join-item btn btn-soft">«</Link
-        >
-        {#each clientes.links as item (item.label)}
-          {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
-            <Link
-              prefetch="click"
-              cacheFor="3m"
-              href={cleanPageUrl(item.url)!}
-              class={cn('join-item btn btn-soft', item.active && 'btn-active')}
-              >{item.label}</Link
-            >
-          {/if}
-        {/each}
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={clientes.next_page_url!}
-          class="join-item btn btn-soft">»</Link
-        >
+      <div class="flex flex-row items-center gap-2">
+        <SortSelect
+          value={`${sort.field}:${sort.direction}`}
+          options={sortOptions}
+          onchange={handleSortChange}
+        />
+        <div class="join">
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={clientes.prev_page_url!}
+            class="join-item btn btn-soft">«</Link
+          >
+          {#each clientes.links as item (item.label)}
+            {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
+              <Link
+                prefetch="click"
+                cacheFor="3m"
+                href={cleanPageUrl(item.url)!}
+                class={cn('join-item btn btn-soft', item.active && 'btn-active')}
+                >{item.label}</Link
+              >
+            {/if}
+          {/each}
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={clientes.next_page_url!}
+            class="join-item btn btn-soft">»</Link
+          >
+        </div>
       </div>
     </div>
   </div>

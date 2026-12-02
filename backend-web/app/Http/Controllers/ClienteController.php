@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cliente;
 use App\Http\Requests\StoreClienteRequest;
 use App\Http\Requests\UpdateClienteRequest;
+use App\Modules\Shared\Domain\SortCriteria;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -16,11 +17,24 @@ class ClienteController extends Controller
    * Display a listing of the resource.
    * @return \Inertia\Response
    */
-  public function index()
+  public function index(Request $request)
   {
-    $clientes = Cliente::orderByDesc('updated_at')->paginate(10);
+    $sort = SortCriteria::fromQuery(
+      sort: $request->query('sort'),
+      direction: $request->query('direction'),
+      defaultField: 'updated_at',
+      defaultDirection: 'desc',
+      allowedFields: ['nombres', 'ruc', 'dni', 'telefono', 'created_at', 'updated_at']
+    );
+
+    $clientes = Cliente::orderBy($sort->field, $sort->direction)->paginate(10);
+
     return Inertia::render("clientes/index", [
-      'clientes' => $clientes
+      'clientes' => $clientes,
+      'sort' => [
+        'field' => $sort->field,
+        'direction' => $sort->direction
+      ]
     ]);
   }
 
