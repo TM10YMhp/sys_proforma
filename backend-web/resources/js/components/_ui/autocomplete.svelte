@@ -132,6 +132,58 @@
     onAccept?.(item);
   }
 
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      abierto = false;
+
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+
+      if (!abierto) {
+        abierto = true;
+        buscar(value.trim(), true);
+
+        return;
+      }
+
+      if (resultados.length === 0) {
+        return;
+      }
+
+      indiceActivo = (indiceActivo + 1) % resultados.length;
+
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+
+      if (!abierto || resultados.length === 0) {
+        return;
+      }
+
+      indiceActivo = (indiceActivo - 1 + resultados.length) % resultados.length;
+
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      if (abierto && indiceActivo >= 0 && resultados[indiceActivo]) {
+        event.preventDefault();
+        seleccionar(resultados[indiceActivo]);
+      }
+
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      abierto = false;
+    }
+  }
+
   function resaltar(texto: string): { texto: string; coincide: boolean }[] {
     if (!value.trim()) {
       return [{ texto, coincide: false }];
@@ -189,6 +241,7 @@
       oninput={handleInput}
       onfocus={handleFocus}
       onclick={handleClick}
+      onkeydown={handleKeydown}
       class={cn('input pr-14', className)}
       {...props}
       autocomplete="off"
