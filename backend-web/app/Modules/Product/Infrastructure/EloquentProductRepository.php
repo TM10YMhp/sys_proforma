@@ -78,6 +78,8 @@ class EloquentProductRepository implements ProductRepository
     /** @phpstan-ignore argument.type */
     $products = Product::whereRaw("lower({$column}) LIKE ?", [$sqlTerm])
       ->select($column)
+      ->distinct()
+      ->orderBy($column)
       ->limit($limit) // Limitar para mejorar el rendimiento
       // ->dd();
       // ->get();

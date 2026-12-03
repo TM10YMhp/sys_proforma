@@ -163,10 +163,10 @@ class ClienteController extends Controller
    */
   public function search(Request $request)
   {
-    $buscar = $request->query('q');
-    $by = $request->query('by');
+    $buscar = (string) $request->query('q', '');
+    $by = (string) $request->query('by', '');
 
-    if (empty($buscar) || empty($by)) {
+    if (empty($by)) {
       return response()->json([]);
     }
 
@@ -184,6 +184,8 @@ class ClienteController extends Controller
     /** @phpstan-ignore argument.type */
     $cliente = Cliente::whereRaw("lower({$by}) LIKE ?", [$buscar])
       ->select($by)
+      ->distinct()
+      ->orderBy($by)
       ->limit(10)
       ->pluck($by);
 

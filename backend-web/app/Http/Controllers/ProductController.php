@@ -126,10 +126,10 @@ class ProductController extends Controller
   ): JsonResponse {
     // TODO: probar laravel/scout
     // $buscar = $request->input('q');
-    $buscar = $request->query('q');
-    $by = $request->query('by', 'codigo');
+    $buscar = (string) $request->query('q', '');
+    $by = (string) $request->query('by', 'codigo');
 
-    if (empty($buscar)) {
+    if (empty($by)) {
       return response()->json([]);
     }
 
