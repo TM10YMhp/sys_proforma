@@ -12,20 +12,48 @@
 </script>
 
 <script lang="ts">
-  import { Link, useForm } from '@inertiajs/svelte';
+  import { Link, router, useForm } from '@inertiajs/svelte';
   import ProductController from '@/actions/App/Http/Controllers/ProductController';
   import AppHead from '@/components/AppHead.svelte';
+  import SortSelect from '@/components/SortSelect.svelte';
   import { cleanPageUrl, cn } from '@/lib/utils';
   import { table } from '@/lib/variants';
   import type { LaravelPaginator } from '@/types/paginate';
   import type { Product } from '@/types/product';
+  import type { Sort, SortOption } from '@/types/ui';
 
   type Props = {
     products: LaravelPaginator<Product>;
+    sort: Sort;
   };
-  let { products }: Props = $props();
+  let { products, sort }: Props = $props();
 
   const form = useForm();
+
+  const sortOptions: SortOption[] = [
+    { value: 'codigo:desc', label: 'Código ↓' },
+    { value: 'codigo:asc', label: 'Código ↑' },
+    { value: 'descripcion:asc', label: 'Descripción A-Z' },
+    { value: 'descripcion:desc', label: 'Descripción Z-A' },
+    { value: 'precio:desc', label: 'Precio mayor → menor' },
+    { value: 'precio:asc', label: 'Precio menor → mayor' },
+    { value: 'created_at:desc', label: 'Más recientes' },
+    { value: 'created_at:asc', label: 'Más antiguos' },
+  ];
+
+  const handleSortChange = (value: string) => {
+    const [field, direction] = value.split(':');
+
+    if (!field || !direction) {
+      return;
+    }
+
+    router.get(
+      ProductController.index.url(),
+      { sort: field, direction },
+      { preserveState: true, preserveScroll: true },
+    );
+  };
 
   const handleDelete = (product: Product) => {
     if (
@@ -43,7 +71,7 @@
     <Link href={ProductController.create.url()} class="btn btn-primary w-fit">
       Nuevo Producto
     </Link>
-    <div class="flex flex-row justify-between">
+    <div class="flex flex-row items-center justify-between gap-4">
       <span class="text-gray-400"
         >Mostrando <span class="font-semibold text-white"
           >{products.from}-{products.to}</span
@@ -51,31 +79,38 @@
         de
         <span class="text-white">{products.total}</span></span
       >
-      <!-- NOTE: prefetch click necesita el cacheFor sino no funciona -->
-      <div class="join">
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={products.prev_page_url!}
-          class="join-item btn btn-soft">«</Link
-        >
-        {#each products.links as item (item.label)}
-          {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
-            <Link
-              prefetch="click"
-              cacheFor="3m"
-              href={cleanPageUrl(item.url)!}
-              class={cn('join-item btn btn-soft', item.active && 'btn-active')}
-              >{item.label}</Link
-            >
-          {/if}
-        {/each}
-        <Link
-          prefetch="click"
-          cacheFor="3m"
-          href={products.next_page_url!}
-          class="join-item btn btn-soft">»</Link
-        >
+      <div class="flex flex-row items-center gap-2">
+        <SortSelect
+          value={`${sort.field}:${sort.direction}`}
+          options={sortOptions}
+          onchange={handleSortChange}
+        />
+        <!-- NOTE: prefetch click necesita el cacheFor sino no funciona -->
+        <div class="join">
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={products.prev_page_url!}
+            class="join-item btn btn-soft">«</Link
+          >
+          {#each products.links as item (item.label)}
+            {#if !item.label.includes('&laquo;') && !item.label.includes('&raquo;')}
+              <Link
+                prefetch="click"
+                cacheFor="3m"
+                href={cleanPageUrl(item.url)!}
+                class={cn('join-item btn btn-soft', item.active && 'btn-active')}
+                >{item.label}</Link
+              >
+            {/if}
+          {/each}
+          <Link
+            prefetch="click"
+            cacheFor="3m"
+            href={products.next_page_url!}
+            class="join-item btn btn-soft">»</Link
+          >
+        </div>
       </div>
     </div>
   </div>

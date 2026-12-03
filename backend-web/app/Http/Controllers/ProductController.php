@@ -13,7 +13,7 @@ use App\Modules\Product\Application\SearchProductField;
 use App\Modules\Product\Application\UpdateProduct;
 use App\Modules\Product\Domain\ProductPaginateCriteria;
 use App\Modules\Product\Domain\ProductSearchCriteria;
-use App\Modules\Product\Domain\SortCriteria;
+use App\Modules\Shared\Domain\SortCriteria;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,18 +25,27 @@ class ProductController extends Controller
    * Display a listing of the resource.
    * @return \Inertia\Response
    */
-  public function index(GetPaginatedProducts $getPaginatedProducts)
+  public function index(Request $request, GetPaginatedProducts $getPaginatedProducts)
   {
-    // $products = Product::orderByDesc('codigo')->paginate(6);
+    $sort = SortCriteria::fromQuery(
+      sort: $request->query('sort'),
+      direction: $request->query('direction'),
+      defaultField: 'codigo',
+      defaultDirection: 'desc',
+      allowedFields: ['codigo', 'descripcion', 'precio', 'unidad_medida', 'activo', 'created_at', 'updated_at']
+    );
+
     $products = $getPaginatedProducts->execute(new ProductPaginateCriteria(
       perPage: 10,
-      sort: new SortCriteria(
-        field: 'codigo',
-        direction: 'desc'
-      )
+      sort: $sort
     ));
+
     return Inertia::render("products/index", [
-      'products' => $products
+      'products' => $products,
+      'sort' => [
+        'field' => $sort->field,
+        'direction' => $sort->direction
+      ]
     ]);
   }
 
