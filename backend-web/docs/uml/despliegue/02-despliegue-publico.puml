@@ -1,0 +1,42 @@
+@startuml 02-despliegue-publico
+title Despliegue público
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Administrador" as Admin
+
+cloud "Internet" as Internet {
+  artifact "Navegador web" as Browser
+  node "zrok (servicio público)" as ZrokCloud
+}
+
+node "Servidor Windows (win-x64)" as Host {
+  artifact "zrok tunel" as ZrokTunel
+
+  node "Laravel 13 / PHP 8.3" as Web {
+    artifact "php artisan serve :8000" as Server
+    artifact "public/build (Svelte)" as Assets
+  }
+
+  node "Generador .NET 10" as Generator {
+    artifact "GeneradorProforma.WebAPI.exe :5000" as Api
+    artifact "Plantillas/plantilla.xlsx" as Template
+    folder "ArchivosProcesados" as Files
+  }
+
+  database "SQLite\ndatabase/database.sqlite" as DB
+}
+
+Admin --> Browser
+Browser --> ZrokCloud : HTTPS
+ZrokCloud --> ZrokTunel : túnel
+ZrokTunel --> Server : HTTP :8000
+Server --> DB : PDO SQLite
+Server --> Api : HTTP :5000
+Server --> Assets : sirve
+Api --> Template : lee
+Api --> Files : escribe .xlsx / .pdf / .webp
+
+@enduml
