@@ -194,20 +194,21 @@ public class ProformaService : IProformaService
     var rutaArchivoSalida = Path.Combine(RutaSalida, filename);
     var rutaArchivoSalidaTemporal = Path.Combine(RutaSalida, filename + ".tmp");
 
-    var pdf = File.OpenRead(rutaSalidaPdf);
-
+    using (var pdf = File.OpenRead(rutaSalidaPdf))
+    {
 #pragma warning disable CA1416
-    PDFtoImage.Conversion.SaveWebp(
-      imageFilename: rutaArchivoSalida,
-      pdfStream: pdf,
-      page: 0,
-      options: new PDFtoImage.RenderOptions
-      {
-        Dpi = 150,
-        AntiAliasing = PDFtoImage.PdfAntiAliasing.None,
-      }
-    );
+      PDFtoImage.Conversion.SaveWebp(
+        imageFilename: rutaArchivoSalidaTemporal,
+        pdfStream: pdf,
+        page: 0,
+        options: new PDFtoImage.RenderOptions
+        {
+          Dpi = 150,
+          AntiAliasing = PDFtoImage.PdfAntiAliasing.None,
+        }
+      );
 #pragma warning restore CA1416
+    }
 
     var settings = new ProcessImageSettings
     {
@@ -216,12 +217,15 @@ public class ProformaService : IProformaService
     settings.TrySetEncoderFormat(ImageMimeTypes.Webp);
 
     MagicImageProcessor.ProcessImage(
-      rutaArchivoSalida,
       rutaArchivoSalidaTemporal,
+      rutaArchivoSalida,
       settings
     );
 
-    File.Replace(rutaArchivoSalidaTemporal, rutaArchivoSalida, null);
+    if (File.Exists(rutaArchivoSalidaTemporal))
+    {
+      File.Delete(rutaArchivoSalidaTemporal);
+    }
 
     return rutaArchivoSalida;
   }
