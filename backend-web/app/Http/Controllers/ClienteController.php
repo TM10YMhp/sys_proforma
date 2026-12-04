@@ -124,6 +124,7 @@ class ClienteController extends Controller
     }
 
     $url = "https://openruc.com/api/ruc/{$ruc}";
+    // TODO: en produccion debe activarse la verificacion
     $response = Http::withoutVerifying()->get($url);
 
     $datos = $response->json();

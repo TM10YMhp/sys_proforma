@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Throwable;
 
 class ProformaController extends Controller
 {
@@ -229,7 +230,10 @@ class ProformaController extends Controller
 
     // TODO: separar y manejar error
     $data = $this->formatProformaData($proforma);
-    $postResponse = Http::post("{$this->baseUrl}/api/proforma/img", $data);
+    try {
+      Http::post("{$this->baseUrl}/api/proforma/img", $data);
+    } catch (Throwable) {
+    }
 
     // TODO: no recarga
     return to_route('proformas.edit', ['proforma' => $proforma->id]);
@@ -244,8 +248,12 @@ class ProformaController extends Controller
     // TODO: revisar esto
     $proforma->delete();
 
-    $codigo = str_replace(" ", "_", trim($proforma->codigo));
-    Http::delete("{$this->baseUrl}/api/proforma/{$codigo}");
+    // TODO: separar y manejar error
+    try {
+      $codigo = str_replace(" ", "_", trim($proforma->codigo));
+      Http::delete("{$this->baseUrl}/api/proforma/{$codigo}");
+    } catch (Throwable) {
+    }
 
     return to_route('proformas.index');
   }
