@@ -1,0 +1,39 @@
+@startuml 01-despliegue-local
+title Despliegue local — Windows
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor "Administrador" as Admin
+
+node "Equipo Windows (win-x64)" as Host {
+  artifact "Navegador web" as Browser
+  artifact "sys_proforma.cmd\n(o GeneradorProforma.WPF.exe)" as Launcher
+
+  node "Laravel 13 / PHP 8.3" as Web {
+    artifact "php artisan serve :8000" as Server
+    artifact "public/build (Svelte)" as Assets
+    artifact "vendor/ (Composer)" as Vendor
+  }
+
+  node "Generador .NET 10" as Generator {
+    artifact "GeneradorProforma.WebAPI.exe :5000" as Api
+    artifact "Plantillas/plantilla.xlsx" as Template
+    folder "ArchivosProcesados" as Files
+  }
+
+  database "SQLite\ndatabase/database.sqlite" as DB
+}
+
+Admin --> Browser
+Browser --> Server : HTTP :8000
+Launcher ..> Server : inicia
+Launcher ..> Api : inicia
+Server --> DB : PDO SQLite
+Server --> Api : HTTP :5000
+Server --> Assets : sirve
+Api --> Template : lee
+Api --> Files : escribe .xlsx / .pdf / .webp
+
+@enduml
